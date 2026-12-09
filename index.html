@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AV TO USB2.0 广角畸变在线修复工具</title>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --panel: #161b24;
+      --panel-2: #1c2331;
+      --border: #2a3447;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --cyan: #22d3ee;
+      --green: #22c55e;
+      --text: #f3f4f6;
+      --muted: #94a3b8;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .dot.offline { background: #f59e0b; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(28, 35, 49, 0.85), rgba(22, 27, 36, 0.85));
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.18s, background 0.18s, transform 0.15s;
+      cursor: pointer;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(59, 130, 246, 0.16), rgba(22, 27, 36, 0.92));
+    }
+    .dropzone.dragover { transform: scale(1.004); }
+    .drop-text h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .drop-text p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .drop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) {
+      background: #273145;
+      border-color: #3d4d6b;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .meta-text {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .seg {
+      display: inline-flex;
+      background: #0d1016;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      color: var(--muted);
+    }
+    .seg button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Viewer Stage */
+    .stage {
+      position: relative;
+      background: #090b10;
+      border: 1px solid #202736;
+      border-radius: 10px;
+      min-height: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+    .empty-stage {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--muted);
+    }
+    .empty-stage strong {
+      display: block;
+      font-size: 15px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    /* Curtain Compare */
+    .curtain-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 0;
+    }
+    .curtain-wrap canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 540px;
+      width: auto;
+      height: auto;
+    }
+    .curtain-overlay {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .curtain-overlay canvas {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+    }
+    .curtain-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #fff;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      transform: translateX(-1px);
+    }
+    .curtain-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .curtain-tag {
+      position: absolute;
+      top: 10px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(10, 12, 18, 0.78);
+      color: #fff;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    .curtain-tag.left { left: 10px; }
+    .curtain-tag.right { right: 10px; color: var(--cyan); }
+
+    /* Side-by-side view */
+    .sbs-wrap {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px;
+    }
+    @media (max-width: 700px) {
+      .sbs-wrap { grid-template-columns: 1fr; }
+    }
+    .sbs-pane {
+      background: #0d1017;
+      border: 1px solid #202736;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+    .sbs-pane span {
+      font-size: 12px;
+      color: var(--muted);
+      align-self: flex-start;
+    }
+    .sbs-pane canvas {
+      max-width: 100%;
+      max-height: 460px;
+      width: auto;
+      height: auto;
+      display: block;
+      border-radius: 4px;
+    }
+
+    /* Video result panel */
+    .video-stage {
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .video-stage video {
+      max-width: 100%;
+      max-height: 480px;
+      border-radius: 8px;
+      background: #000;
+    }
+
+    /* Thumbnail Strip */
+    .strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 12px;
+    }
+    .thumb {
+      flex: 0 0 auto;
+      width: 112px;
+      background: #10141d;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s;
+    }
+    .thumb.active { border-color: var(--accent); }
+    .thumb img {
+      width: 100%;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #000;
+    }
+    .thumb .tname {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Controls Sidebar */
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .preset-grid button {
+      justify-content: center;
+      padding: 8px 6px;
+      font-size: 12.5px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+    .field-row label { color: #cbd5e1; }
+    .field-row .val {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--cyan);
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #11151f;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .toggle-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+    .download-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .download-stack button {
+      width: 100%;
+      justify-content: center;
+      padding: 10px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .status-bar {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #10141d;
+      border: 1px solid #202736;
+      line-height: 1.45;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">AV</div>
+        <div>
+          <h1>AV TO USB2.0 广角畸变修复网站</h1>
+          <p>浏览器 GPU 实时去畸变 · 等比例保真长方形 · 自动去除截图黑边/白条</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge"><span class="dot" id="gpuDot"></span><span id="gpuLabel">WebGL 加速检测中</span></span>
+        <span class="badge"><span class="dot offline" id="srvDot"></span><span id="srvLabel">纯前端本地模式</span></span>
+      </div>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <div class="drop-text">
+        <h2>点击选择、拖放图片到此处，或直接按 Ctrl+V 粘贴截图</h2>
+        <p id="dropHint">支持 JPG / PNG / WEBP / BMP 批量上传，全部在本地浏览器内处理（无隐私上传风险）</p>
+      </div>
+      <div class="drop-actions">
+        <button class="primary" id="btnPick">上传图片</button>
+        <button id="btnPickVideo" class="hidden">上传视频修复</button>
+        <button id="btnCapture" class="hidden">从摄像头拍一张</button>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple class="hidden" />
+      <input type="file" id="videoInput" accept="video/*" class="hidden" />
+    </div>
+
+    <div class="workspace">
+      <!-- Left: Preview Canvas -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="previewTitle">实时修复预览</div>
+            <div class="meta-text" id="previewMeta">等待上传图片...</div>
+          </div>
+          <div class="seg" id="viewModeSeg">
+            <button data-mode="curtain" class="active">卷帘对比</button>
+            <button data-mode="sbs">左右并排</button>
+            <button data-mode="fixed">仅看修复</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="empty-stage" id="emptyStage">
+            <strong>还没有图片</strong>
+            把 AV TO USB2.0 拍的图片或手机截图拖进来，马上就能看到拉直对比效果
+          </div>
+
+          <!-- Curtain View -->
+          <div class="curtain-wrap hidden" id="curtainWrap">
+            <canvas id="canvasFixedMain"></canvas>
+            <div class="curtain-overlay" id="curtainOverlay">
+              <canvas id="canvasOrigOverlay"></canvas>
+            </div>
+            <div class="curtain-line" id="curtainLine">
+              <div class="curtain-knob">↔</div>
+            </div>
+            <div class="curtain-tag left">原图</div>
+            <div class="curtain-tag right">修复后</div>
+          </div>
+
+          <!-- Side-by-side View -->
+          <div class="sbs-wrap hidden" id="sbsWrap">
+            <div class="sbs-pane">
+              <span>原图（有效区域）</span>
+              <canvas id="canvasSbsOrig"></canvas>
+            </div>
+            <div class="sbs-pane">
+              <span style="color: var(--cyan);">畸变修复后</span>
+              <canvas id="canvasSbsFixed"></canvas>
+            </div>
+          </div>
+
+          <!-- Video Result View -->
+          <div class="video-stage hidden" id="videoStage">
+            <video id="videoPlayer" controls playsinline></video>
+            <a id="videoDownloadLink" class="btn primary" download>下载修复后的 MP4 视频</a>
+          </div>
+        </div>
+
+        <div class="strip hidden" id="thumbStrip"></div>
+      </div>
+
+      <!-- Right: Controls -->
+      <div class="card ctrl-group">
+        <div class="card-title">畸变校正参数</div>
+
+        <div class="preset-grid" id="presetGrid">
+          <button data-preset="standard" class="active">标准保真 (推荐)</button>
+          <button data-preset="strong">强力拉直</button>
+          <button data-preset="gentle">柔和自然</button>
+          <button data-preset="panini">竖线人像 (d=0.6)</button>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="slFRatio">矫正强度 f/w（小=强 / 大=柔）</label>
+            <span class="val" id="valFRatio">0.385</span>
+          </div>
+          <input type="range" id="slFRatio" min="0.30" max="0.50" step="0.005" value="0.385" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="slZoom">画面缩放（1.00× = 恰好 0 黑边）</label>
+            <span class="val" id="valZoom">1.00×</span>
+          </div>
+          <input type="range" id="slZoom" min="0.85" max="1.35" step="0.01" value="1.00" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="slPanini">帕尼尼 d（0.00 = 严格保真长宽比）</label>
+            <span class="val" id="valPanini">0.00</span>
+          </div>
+          <input type="range" id="slPanini" min="0.00" max="1.20" step="0.05" value="0.00" />
+        </div>
+
+        <label class="toggle-row">
+          <span>自动裁切截图黑边 / 手机白条</span>
+          <input type="checkbox" id="chkAutoCrop" checked />
+        </label>
+
+        <div class="toggle-row">
+          <span>导出格式</span>
+          <select id="selFormat" style="background:#1c2331;color:#f3f4f6;border:1px solid #2a3447;border-radius:6px;padding:4px 8px;font-size:12.5px;">
+            <option value="image/png" selected>PNG（无损）</option>
+            <option value="image/jpeg">JPG（95% 画质）</option>
+            <option value="image/webp">WEBP（高压缩）</option>
+          </select>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="download-stack">
+          <button class="primary" id="btnDownloadOne" disabled>下载当前修复图</button>
+          <button id="btnDownloadAll" disabled>批量下载全部修复图（0 张）</button>
+          <div class="row-2">
+            <button id="btnReset">恢复默认</button>
+            <button id="btnSaveParams" class="hidden">保存默认参数</button>
+            <button id="btnClear">清空列表</button>
+          </div>
+        </div>
+
+        <div class="status-bar" id="statusBar">
+          就绪：上传或拖入图片后将自动使用已标定参数（f/w = 0.385，等比例方像素）实时修复。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Core Math (Exact 1:1 Port of repair_core.py)
+    // =========================================================================
+    const PRESETS = {
+      standard: { fRatio: 0.385, paniniD: 0.00, zoom: 1.00 },
+      strong:   { fRatio: 0.360, paniniD: 0.00, zoom: 1.00 },
+      gentle:   { fRatio: 0.415, paniniD: 0.00, zoom: 1.00 },
+      panini:   { fRatio: 0.385, paniniD: 0.60, zoom: 1.00 },
+    };
+
+    const state = {
+      fRatio: 0.385,
+      paniniD: 0.00,
+      zoom: 1.00,
+      autoCrop: true,
+      viewMode: "curtain", // curtain | sbs | fixed
+      split: 0.5,
+      items: [], // { id, name, img, thumbUrl, roiCache }
+      activeIdx: -1,
+      hasBackend: false,
+    };
+
+    function detectActiveCameraRoi(img) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, w, h).data;
+
+      // Grayscale buffer
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+        gray[i] = Math.round(0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]);
+      }
+
+      // 1. Strip left/right pure-black pillarbox bars (ignoring >> / << arrows)
+      const midY0 = Math.floor(h * 0.08);
+      const midY1 = Math.floor(h * 0.88);
+      const midH = Math.max(1, midY1 - midY0);
+      const activeCols = [];
+      for (let x = 0; x < w; x++) {
+        let nonBlack = 0;
+        for (let y = midY0; y < midY1; y++) {
+          if (gray[y * w + x] > 8) nonBlack++;
+        }
+        if (nonBlack / midH > 0.20) activeCols.push(x);
+      }
+
+      let x0 = 0, x1 = w;
+      if (activeCols.length > Math.floor(w * 0.35)) {
+        let bestStart = activeCols[0], bestEnd = activeCols[0], bestLen = 1;
+        let curStart = activeCols[0], curPrev = activeCols[0];
+        for (let i = 1; i < activeCols.length; i++) {
+          if (activeCols[i] - curPrev > 8) {
+            if (curPrev - curStart + 1 > bestLen) {
+              bestLen = curPrev - curStart + 1;
+              bestStart = curStart;
+              bestEnd = curPrev;
+            }
+            curStart = activeCols[i];
+          }
+          curPrev = activeCols[i];
+        }
+        if (curPrev - curStart + 1 > bestLen) {
+          bestStart = curStart;
+          bestEnd = curPrev;
+        }
+        x0 = bestStart;
+        x1 = bestEnd + 1;
+      }
+
+      // 2. Strip top/bottom black bars or white mobile nav bars inside [x0, x1]
+      const rw = x1 - x0;
+      const cx0 = x0 + Math.floor(rw * 0.25);
+      const cx1 = x0 + Math.floor(rw * 0.75);
+      const flL0 = x0 + Math.floor(rw * 0.04);
+      const flL1 = x0 + Math.floor(rw * 0.18);
+      const flR0 = x0 + Math.floor(rw * 0.82);
+      const flR1 = x0 + Math.floor(rw * 0.96);
+
+      function rowStats(row, a, b) {
+        let sum = 0, sumSq = 0, minV = 255;
+        const n = Math.max(1, b - a);
+        const base = row * w;
+        for (let x = a; x < b; x++) {
+          const v = gray[base + x];
+          sum += v;
+          sumSq += v * v;
+          if (v < minV) minV = v;
+        }
+        const mean = sum / n;
+        const std = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+        return { mean, std, min: minV };
+      }
+
+      let y0 = 0, y1 = h;
+      while (y0 < Math.floor(h / 4)) {
+        const rc = rowStats(y0, cx0, cx1);
+        const flanksWhite = rowStats(y0, flL0, flL1).mean > 240 && rowStats(y0, flR0, flR1).mean > 240;
+        if ((rc.mean < 12 && rc.std < 8) || (flanksWhite && rc.min > 75)) {
+          y0++;
+        } else break;
+      }
+      while (y1 > Math.floor(h * 0.75)) {
+        const r = y1 - 1;
+        const rc = rowStats(r, cx0, cx1);
+        const flanksWhite = rowStats(r, flL0, flL1).mean > 240 && rowStats(r, flR0, flR1).mean > 240;
+        if ((rc.mean < 12 && rc.std < 8) || (flanksWhite && rc.min > 75)) {
+          y1--;
+        } else break;
+      }
+      if (y1 < h) {
+        while (y1 > Math.floor(h * 0.75)) {
+          const rc = rowStats(y1 - 1, cx0, cx1);
+          if (rc.min > 70 && rc.std < 18) y1--;
+          else break;
+        }
+      }
+
+      if ((x1 - x0) * (y1 - y0) < 0.35 * w * h) return { x0: 0, y0: 0, x1: w, y1: h };
+      if (x0 < 4) x0 = 0;
+      if (w - x1 < 4) x1 = w;
+      if (y0 < 4) y0 = 0;
+      if (h - y1 < 4) y1 = h;
+      return { x0, y0, x1, y1 };
+    }
+
+    function computeOutputSize(wIn, hIn) {
+      if (wIn === 720 && hIn === 480) return { wOut: 720, hOut: 540 };
+      if (wIn === 480 && hIn === 320) return { wOut: 480, hOut: 360 };
+      return { wOut: wIn, hOut: hIn };
+    }
+
+    function inputFocalLengths(wIn, hIn, fRatio) {
+      const fxIn = fRatio * wIn;
+      const fyIn = ((wIn === 720 && hIn === 480) || (wIn === 480 && hIn === 320)) ? (fxIn / 1.125) : fxIn;
+      return { fxIn, fyIn };
+    }
+
+    function mapPointPaniniToFisheye(xx, yy, wOut, hOut, fOut, d, fxIn, fyIn, cxIn, cyIn) {
+      const u = (xx - wOut * 0.5) / fOut;
+      const v = (yy - hOut * 0.5) / fOut;
+      if (d <= 1e-6) {
+        const ro = Math.hypot(u, v);
+        const theta = Math.atan(ro);
+        const sc = ro > 1e-12 ? theta / ro : 1.0;
+        return { mx: cxIn + fxIn * u * sc, my: cyIn + fyIn * v * sc };
+      }
+      const k = u / (d + 1.0);
+      const arg = Math.max(-0.999999, Math.min(0.999999, (k * d) / Math.sqrt(1.0 + k * k)));
+      const lam = Math.atan(k) + Math.asin(arg);
+      const phi = Math.atan(v * (d + Math.cos(lam)) / (d + 1.0));
+      const cphi = Math.cos(phi);
+      const X = cphi * Math.sin(lam);
+      const Y = Math.sin(phi);
+      const Z = cphi * Math.cos(lam);
+      const rho = Math.hypot(X, Y);
+      const theta = Math.atan2(rho, Z);
+      const sc = rho > 1e-12 ? theta / rho : 1.0;
+      return { mx: cxIn + fxIn * X * sc, my: cyIn + fyIn * Y * sc };
+    }
+
+    function autoFoutZeroBorder(wIn, hIn, wOut, hOut, d, fxIn, fyIn) {
+      const cxIn = wIn * 0.5, cyIn = hIn * 0.5;
+      const pts = [];
+      const steps = 80;
+      for (let i = 0; i <= steps; i++) {
+        const px = (wOut - 1) * (i / steps);
+        const py = (hOut - 1) * (i / steps);
+        pts.push([px, 0], [px, hOut - 1], [0, py], [wOut - 1, py]);
+      }
+      let lo = 0.15 * Math.min(wOut, hOut);
+      let hi = 1.60 * Math.max(wOut, hOut);
+      for (let iter = 0; iter < 24; iter++) {
+        const mid = 0.5 * (lo + hi);
+        let ok = true;
+        for (let i = 0; i < pts.length; i++) {
+          const { mx, my } = mapPointPaniniToFisheye(pts[i][0], pts[i][1], wOut, hOut, mid, d, fxIn, fyIn, cxIn, cyIn);
+          if (mx < 1.0 || mx > wIn - 2.0 || my < 1.5 || my > hIn - 2.0) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    }
+
+    // =========================================================================
+    // 2. WebGL GPU Bicubic Remapping Engine (+ 2D Canvas Fallback)
+    // =========================================================================
+    class UndistortRenderer {
+      constructor() {
+        this.canvas = document.createElement("canvas");
+        this.gl = this.canvas.getContext("webgl", {
+          preserveDrawingBuffer: true,
+          antialias: false,
+          alpha: false,
+        });
+        this.useWebGL = !!this.gl;
+        if (this.useWebGL) {
+          this._initGL();
+        }
+      }
+
+      _initGL() {
+        const gl = this.gl;
+        const vsSrc = `
+          attribute vec2 a_pos;
+          void main() {
+            gl_Position = vec4(a_pos, 0.0, 1.0);
+          }
+        `;
+        const fsSrc = `
+          precision highp float;
+          uniform sampler2D u_tex;
+          uniform vec2 u_texSize;
+          uniform vec4 u_roi;       // x0, y0, wIn, hIn
+          uniform vec2 u_outSize;   // wOut, hOut
+          uniform vec2 u_fIn;       // fxIn, fyIn
+          uniform float u_fOut;
+          uniform float u_d;
+
+          vec4 cubicWeights(float f) {
+            float f2 = f * f;
+            float f3 = f2 * f;
+            return vec4(
+              -0.5 * f3 + f2 - 0.5 * f,
+               1.5 * f3 - 2.5 * f2 + 1.0,
+              -1.5 * f3 + 2.0 * f2 + 0.5 * f,
+               0.5 * f3 - 0.5 * f2
+            );
+          }
+
+          vec4 sampleBicubic(vec2 px) {
+            vec2 p = floor(px);
+            vec2 f = px - p;
+            vec4 wx = cubicWeights(f.x);
+            vec4 wy = cubicWeights(f.y);
+            vec4 col = vec4(0.0);
+            for (int j = -1; j <= 2; j++) {
+              float wj = (j == -1) ? wy.x : (j == 0) ? wy.y : (j == 1) ? wy.z : wy.w;
+              vec4 rowCol = vec4(0.0);
+              for (int i = -1; i <= 2; i++) {
+                float wi = (i == -1) ? wx.x : (i == 0) ? wx.y : (i == 1) ? wx.z : wx.w;
+                vec2 uv = (p + vec2(float(i), float(j)) + 0.5) / u_texSize;
+                rowCol += texture2D(u_tex, clamp(uv, 0.0, 1.0)) * wi;
+              }
+              col += rowCol * wj;
+            }
+            return clamp(col, 0.0, 1.0);
+          }
+
+          void main() {
+            float xx = gl_FragCoord.x - 0.5;
+            float yy = (u_outSize.y - gl_FragCoord.y) - 0.5;
+            vec2 uvOut = (vec2(xx, yy) - u_outSize * 0.5) / u_fOut;
+            float mx, my;
+            vec2 cIn = u_roi.zw * 0.5;
+
+            if (u_d <= 0.00001) {
+              float ro = length(uvOut);
+              float theta = atan(ro);
+              float sc = (ro > 1e-6) ? (theta / ro) : 1.0;
+              mx = cIn.x + u_fIn.x * uvOut.x * sc;
+              my = cIn.y + u_fIn.y * uvOut.y * sc;
+            } else {
+              float k = uvOut.x / (u_d + 1.0);
+              float arg = clamp((k * u_d) / sqrt(1.0 + k * k), -0.999999, 0.999999);
+              float lam = atan(k) + asin(arg);
+              float phi = atan(uvOut.y * (u_d + cos(lam)) / (u_d + 1.0));
+              float cphi = cos(phi);
+              float X = cphi * sin(lam);
+              float Y = sin(phi);
+              float Z = cphi * cos(lam);
+              float rho = length(vec2(X, Y));
+              float theta = atan(rho, Z);
+              float sc = (rho > 1e-6) ? (theta / rho) : 1.0;
+              mx = cIn.x + u_fIn.x * X * sc;
+              my = cIn.y + u_fIn.y * Y * sc;
+            }
+
+            if (mx < 0.0 || mx > u_roi.z - 1.0 || my < 0.0 || my > u_roi.w - 1.0) {
+              gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+              return;
+            }
+            vec2 srcPx = u_roi.xy + vec2(mx, my);
+            gl_FragColor = vec4(sampleBicubic(srcPx).rgb, 1.0);
+          }
+        `;
+
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            throw new Error(gl.getShaderInfoLog(sh));
+          }
+          return sh;
+        };
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(prog));
+        }
+        this.prog = prog;
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, "a_pos");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        this.tex = gl.createTexture();
+        this.uploadedImg = null;
+        this.u = {
+          texSize: gl.getUniformLocation(prog, "u_texSize"),
+          roi: gl.getUniformLocation(prog, "u_roi"),
+          outSize: gl.getUniformLocation(prog, "u_outSize"),
+          fIn: gl.getUniformLocation(prog, "u_fIn"),
+          fOut: gl.getUniformLocation(prog, "u_fOut"),
+          d: gl.getUniformLocation(prog, "u_d"),
+        };
+      }
+
+      render(img, roi, params) {
+        const texW = img.naturalWidth || img.width;
+        const texH = img.naturalHeight || img.height;
+        const wIn = roi.x1 - roi.x0;
+        const hIn = roi.y1 - roi.y0;
+        const { wOut, hOut } = computeOutputSize(wIn, hIn);
+        const { fxIn, fyIn } = inputFocalLengths(wIn, hIn, params.fRatio);
+        const baseFout = autoFoutZeroBorder(wIn, hIn, wOut, hOut, params.paniniD, fxIn, fyIn);
+        const fOut = baseFout * Math.max(0.5, params.zoom);
+
+        this.canvas.width = wOut;
+        this.canvas.height = hOut;
+
+        if (this.useWebGL) {
+          const gl = this.gl;
+          gl.viewport(0, 0, wOut, hOut);
+          gl.useProgram(this.prog);
+          gl.bindTexture(gl.TEXTURE_2D, this.tex);
+          if (this.uploadedImg !== img) {
+            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            this.uploadedImg = img;
+          }
+          gl.uniform2f(this.u.texSize, texW, texH);
+          gl.uniform4f(this.u.roi, roi.x0, roi.y0, wIn, hIn);
+          gl.uniform2f(this.u.outSize, wOut, hOut);
+          gl.uniform2f(this.u.fIn, fxIn, fyIn);
+          gl.uniform1f(this.u.fOut, fOut);
+          gl.uniform1f(this.u.d, params.paniniD);
+          gl.drawArrays(gl.TRIANGLES, 0, 6);
+        } else {
+          // Pure JS CPU bilinear fallback
+          const srcC = document.createElement("canvas");
+          srcC.width = wIn; srcC.height = hIn;
+          const sctx = srcC.getContext("2d");
+          sctx.drawImage(img, roi.x0, roi.y0, wIn, hIn, 0, 0, wIn, hIn);
+          const srcData = sctx.getImageData(0, 0, wIn, hIn).data;
+          const dstCtx = this.canvas.getContext("2d");
+          const outImg = dstCtx.createImageData(wOut, hOut);
+          const dst = outImg.data;
+          const cxIn = wIn * 0.5, cyIn = hIn * 0.5;
+          for (let y = 0; y < hOut; y++) {
+            for (let x = 0; x < wOut; x++) {
+              const { mx, my } = mapPointPaniniToFisheye(x, y, wOut, hOut, fOut, params.paniniD, fxIn, fyIn, cxIn, cyIn);
+              const idx = (y * wOut + x) * 4;
+              if (mx < 0 || mx >= wIn - 1 || my < 0 || my >= hIn - 1) {
+                dst[idx + 3] = 255;
+                continue;
+              }
+              const x0 = Math.floor(mx), y0 = Math.floor(my);
+              const fx = mx - x0, fy = my - y0;
+              const i00 = (y0 * wIn + x0) * 4;
+              const i10 = i00 + 4;
+              const i01 = i00 + wIn * 4;
+              const i11 = i01 + 4;
+              for (let ch = 0; ch < 3; ch++) {
+                const top = srcData[i00 + ch] * (1 - fx) + srcData[i10 + ch] * fx;
+                const bot = srcData[i01 + ch] * (1 - fx) + srcData[i11 + ch] * fx;
+                dst[idx + ch] = Math.round(top * (1 - fy) + bot * fy);
+              }
+              dst[idx + 3] = 255;
+            }
+          }
+          dstCtx.putImageData(outImg, 0, 0);
+        }
+
+        return { canvas: this.canvas, wIn, hIn, wOut, hOut, fOut };
+      }
+    }
+
+    const renderer = new UndistortRenderer();
+
+    // =========================================================================
+    // 3. UI Wiring & Interactive Curtain Compare
+    // =========================================================================
+    const el = (id) => document.getElementById(id);
+    const gpuDot = el("gpuDot"), gpuLabel = el("gpuLabel");
+    gpuLabel.textContent = renderer.useWebGL ? "WebGL GPU 实时加速" : "Canvas CPU 模式";
+    if (!renderer.useWebGL) gpuDot.classList.add("offline");
+
+    function setStatus(msg) { el("statusBar").textContent = msg; }
+
+    function updateControlLabels() {
+      el("valFRatio").textContent = state.fRatio.toFixed(3);
+      el("valZoom").textContent = state.zoom.toFixed(2) + "×";
+      el("valPanini").textContent = state.paniniD.toFixed(2);
+      el("slFRatio").value = state.fRatio;
+      el("slZoom").value = state.zoom;
+      el("slPanini").value = state.paniniD;
+      el("chkAutoCrop").checked = state.autoCrop;
+    }
+
+    function getItemRoi(item) {
+      if (!state.autoCrop) {
+        return { x0: 0, y0: 0, x1: item.img.naturalWidth, y1: item.img.naturalHeight };
+      }
+      if (!item.roiCache) {
+        item.roiCache = detectActiveCameraRoi(item.img);
+      }
+      return item.roiCache;
+    }
+
+    function applyCurtainSplit() {
+      const pct = Math.max(0, Math.min(1, state.split)) * 100;
+      el("curtainOverlay").style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      el("curtainLine").style.left = pct + "%";
+    }
+
+    function renderActive() {
+      el("videoStage").classList.add("hidden");
+      if (state.activeIdx < 0 || state.activeIdx >= state.items.length) {
+        el("emptyStage").classList.remove("hidden");
+        el("curtainWrap").classList.add("hidden");
+        el("sbsWrap").classList.add("hidden");
+        el("btnDownloadOne").disabled = true;
+        el("btnDownloadAll").disabled = true;
+        el("btnDownloadAll").textContent = "批量下载全部修复图（0 张）";
+        el("previewMeta").textContent = "等待上传图片...";
+        return;
+      }
+
+      const item = state.items[state.activeIdx];
+      const roi = getItemRoi(item);
+      const t0 = performance.now();
+      const res = renderer.render(item.img, roi, state);
+      const ms = (performance.now() - t0).toFixed(1);
+
+      el("emptyStage").classList.add("hidden");
+      el("btnDownloadOne").disabled = false;
+      el("btnDownloadAll").disabled = false;
+      el("btnDownloadAll").textContent = `批量下载全部修复图（${state.items.length} 张）`;
+
+      const croppedTag = (roi.x0 > 0 || roi.y0 > 0 || roi.x1 < item.img.naturalWidth || roi.y1 < item.img.naturalHeight)
+        ? ` · 已自动去边 ${item.img.naturalWidth}×${item.img.naturalHeight} → ${res.wIn}×${res.hIn}`
+        : "";
+      el("previewTitle").textContent = `实时修复预览 — ${item.name}`;
+      el("previewMeta").textContent = `输出 ${res.wOut}×${res.hOut}${croppedTag} · 耗时 ${ms} ms · 0 黑边`;
+
+      const drawOrig = (targetCanvas) => {
+        targetCanvas.width = res.wOut;
+        targetCanvas.height = res.hOut;
+        const ctx = targetCanvas.getContext("2d");
+        ctx.drawImage(item.img, roi.x0, roi.y0, res.wIn, res.hIn, 0, 0, res.wOut, res.hOut);
+      };
+      const drawFixed = (targetCanvas) => {
+        targetCanvas.width = res.wOut;
+        targetCanvas.height = res.hOut;
+        const ctx = targetCanvas.getContext("2d");
+        ctx.drawImage(res.canvas, 0, 0);
+      };
+
+      if (state.viewMode === "sbs") {
+        el("curtainWrap").classList.add("hidden");
+        el("sbsWrap").classList.remove("hidden");
+        drawOrig(el("canvasSbsOrig"));
+        drawFixed(el("canvasSbsFixed"));
+      } else {
+        el("sbsWrap").classList.add("hidden");
+        el("curtainWrap").classList.remove("hidden");
+        drawFixed(el("canvasFixedMain"));
+        drawOrig(el("canvasOrigOverlay"));
+        const isOnlyFixed = state.viewMode === "fixed";
+        el("curtainOverlay").classList.toggle("hidden", isOnlyFixed);
+        el("curtainLine").classList.toggle("hidden", isOnlyFixed);
+        document.querySelectorAll(".curtain-tag").forEach((t) => t.classList.toggle("hidden", isOnlyFixed));
+        if (!isOnlyFixed) applyCurtainSplit();
+      }
+    }
+
+    function renderThumbStrip() {
+      const strip = el("thumbStrip");
+      strip.innerHTML = "";
+      if (state.items.length <= 1) {
+        strip.classList.add("hidden");
+        return;
+      }
+      strip.classList.remove("hidden");
+      state.items.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "thumb" + (idx === state.activeIdx ? " active" : "");
+        div.innerHTML = `<img src="${item.thumbUrl}" alt="" /><div class="tname"></div>`;
+        div.querySelector(".tname").textContent = item.name;
+        div.onclick = () => {
+          state.activeIdx = idx;
+          renderThumbStrip();
+          renderActive();
+        };
+        strip.appendChild(div);
+      });
+    }
+
+    function loadImageFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith("image/") || /\.(png|jpe?g|bmp|webp|tif|tiff)$/i.test(f.name));
+      if (!files.length) {
+        // If a single video was dropped while local server is active, route to video repair!
+        const vid = Array.from(fileList).find((f) => f.type.startsWith("video/") || /\.(mp4|avi|mov|mkv|wmv|flv|webm)$/i.test(f.name));
+        if (vid && state.hasBackend) {
+          uploadAndRepairVideo(vid);
+        } else {
+          setStatus("请上传图片文件（JPG / PNG / WEBP / BMP）。" + (state.hasBackend ? "" : "视频修复需启动本地服务版。"));
+        }
+        return;
+      }
+      let loaded = 0;
+      files.forEach((file) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          state.items.push({ id: Math.random(), name: file.name, img, thumbUrl: url, roiCache: null });
+          loaded++;
+          if (loaded === files.length) {
+            state.activeIdx = state.items.length - 1;
+            renderThumbStrip();
+            renderActive();
+            setStatus(`已载入并实时修复 ${files.length} 张图片，拖动卷帘对比或点击右侧下载即可。`);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          setStatus(`无法解码图片：${file.name}`);
+        };
+        img.src = url;
+      });
+    }
+
+    function exportItem(item) {
+      return new Promise((resolve) => {
+        const roi = getItemRoi(item);
+        const res = renderer.render(item.img, roi, state);
+        const mime = el("selFormat").value;
+        const ext = mime === "image/jpeg" ? ".jpg" : mime === "image/webp" ? ".webp" : ".png";
+        const stem = item.name.replace(/\.[^.]+$/, "");
+        res.canvas.toBlob((blob) => {
+          const a = document.createElement("a");
+          const url = URL.createObjectURL(blob);
+          a.href = url;
+          a.download = `${stem}_fixed${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          resolve();
+        }, mime, 0.95);
+      });
+    }
+
+    // Curtain pointer dragging
+    (function setupCurtainDrag() {
+      const wrap = el("curtainWrap");
+      let dragging = false;
+      const updateFromClientX = (clientX) => {
+        const rect = wrap.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        state.split = Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width));
+        applyCurtainSplit();
+      };
+      wrap.addEventListener("pointerdown", (e) => {
+        if (state.viewMode !== "curtain") return;
+        dragging = true;
+        wrap.setPointerCapture(e.pointerId);
+        updateFromClientX(e.clientX);
+      });
+      wrap.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        updateFromClientX(e.clientX);
+      });
+      wrap.addEventListener("pointerup", () => { dragging = false; });
+      wrap.addEventListener("pointercancel", () => { dragging = false; });
+    })();
+
+    // Dropzone & inputs
+    const dropzone = el("dropzone");
+    el("btnPick").onclick = (e) => { e.stopPropagation(); el("fileInput").click(); };
+    el("btnPickVideo").onclick = (e) => { e.stopPropagation(); el("videoInput").click(); };
+    dropzone.onclick = () => el("fileInput").click();
+    el("fileInput").onchange = (e) => { if (e.target.files.length) loadImageFiles(e.target.files); e.target.value = ""; };
+    el("videoInput").onchange = (e) => { if (e.target.files[0]) uploadAndRepairVideo(e.target.files[0]); e.target.value = ""; };
+
+    ["dragenter", "dragover"].forEach((ev) => {
+      window.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      window.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); });
+    });
+    window.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        loadImageFiles(e.dataTransfer.files);
+      }
+    });
+    window.addEventListener("paste", (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      const files = [];
+      for (const it of items) {
+        if (it.type.startsWith("image/")) {
+          const f = it.getAsFile();
+          if (f) files.push(new File([f], `clipboard_${Date.now()}.png`, { type: f.type }));
+        }
+      }
+      if (files.length) loadImageFiles(files);
+    });
+
+    // View mode switch
+    el("viewModeSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      state.viewMode = btn.dataset.mode;
+      el("viewModeSeg").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      renderActive();
+    });
+
+    // Presets & sliders
+    el("presetGrid").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-preset]");
+      if (!btn) return;
+      const p = PRESETS[btn.dataset.preset];
+      if (!p) return;
+      state.fRatio = p.fRatio;
+      state.paniniD = p.paniniD;
+      state.zoom = p.zoom;
+      el("presetGrid").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      updateControlLabels();
+      renderActive();
+    });
+
+    const clearPresetActive = () => {
+      el("presetGrid").querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+    };
+    el("slFRatio").oninput = (e) => { state.fRatio = parseFloat(e.target.value); clearPresetActive(); updateControlLabels(); renderActive(); };
+    el("slZoom").oninput = (e) => { state.zoom = parseFloat(e.target.value); clearPresetActive(); updateControlLabels(); renderActive(); };
+    el("slPanini").oninput = (e) => { state.paniniD = parseFloat(e.target.value); clearPresetActive(); updateControlLabels(); renderActive(); };
+    el("chkAutoCrop").onchange = (e) => { state.autoCrop = e.target.checked; renderActive(); };
+
+    el("btnDownloadOne").onclick = async () => {
+      if (state.activeIdx < 0) return;
+      await exportItem(state.items[state.activeIdx]);
+      setStatus(`已导出修复后的图片：${state.items[state.activeIdx].name}`);
+    };
+    el("btnDownloadAll").onclick = async () => {
+      for (let i = 0; i < state.items.length; i++) {
+        await exportItem(state.items[i]);
+        await new Promise((r) => setTimeout(r, 180));
+      }
+      setStatus(`已批量导出全部 ${state.items.length} 张修复图！`);
+    };
+    el("btnReset").onclick = () => {
+      state.fRatio = 0.385; state.paniniD = 0.00; state.zoom = 1.00; state.autoCrop = true;
+      el("presetGrid").querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.preset === "standard"));
+      updateControlLabels();
+      renderActive();
+      setStatus("已恢复标准保真默认参数（f/w = 0.385, d = 0.00, zoom = 1.00）。");
+    };
+    el("btnClear").onclick = () => {
+      state.items.forEach((it) => URL.revokeObjectURL(it.thumbUrl));
+      state.items = [];
+      state.activeIdx = -1;
+      renderThumbStrip();
+      renderActive();
+      setStatus("已清空图片列表。");
+    };
+
+    // =========================================================================
+    // 4. Optional Local Backend Integration (Camera Capture + Video Repair)
+    // =========================================================================
+    async function detectBackend() {
+      const host = window.location.hostname;
+      const isLocal = host === "127.0.0.1" || host === "localhost" || /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(host);
+      if (!isLocal) {
+        el("srvDot").classList.remove("offline");
+        el("srvLabel").textContent = "纯前端离线引擎（图片不上传服务器）";
+        return;
+      }
+      try {
+        const res = await fetch("/api/health", { cache: "no-store" });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (!info.ok) return;
+        state.hasBackend = true;
+        el("srvDot").classList.remove("offline");
+        el("srvLabel").textContent = "本地服务已连接（支持拍照与视频）";
+        el("dropHint").textContent = "支持批量图片（浏览器 GPU 秒修）及 MP4/AVI/MOV 视频修复，也支持直接从 AV TO USB2.0 拍照";
+        el("btnCapture").classList.remove("hidden");
+        el("btnPickVideo").classList.remove("hidden");
+        el("btnSaveParams").classList.remove("hidden");
+        if (info.params) {
+          state.fRatio = Number(info.params.f_ratio ?? 0.385);
+          state.paniniD = Number(info.params.panini_d ?? 0.0);
+          state.zoom = Number(info.params.zoom ?? 1.0);
+          state.autoCrop = Boolean(info.params.auto_crop_borders ?? true);
+          updateControlLabels();
+        }
+      } catch (_e) {
+        // Standalone static mode — everything for images still works 100%!
+      }
+    }
+
+    el("btnCapture").onclick = async (e) => {
+      e.stopPropagation();
+      el("btnCapture").disabled = true;
+      setStatus("正在从 AV TO USB2.0 抓拍画面...");
+      try {
+        const res = await fetch("/api/capture", { method: "POST" });
+        if (!res.ok) throw new Error(await res.text());
+        const blob = await res.blob();
+        const file = new File([blob], `AV_USB_${Date.now()}.png`, { type: "image/png" });
+        loadImageFiles([file]);
+      } catch (err) {
+        setStatus("抓拍失败：" + err.message);
+      } finally {
+        el("btnCapture").disabled = false;
+      }
+    };
+
+    el("btnSaveParams").onclick = async () => {
+      try {
+        const res = await fetch("/api/params", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            f_ratio: state.fRatio,
+            panini_d: state.paniniD,
+            zoom: state.zoom,
+            auto_crop_borders: state.autoCrop,
+          }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        setStatus("已将当前参数保存到 camera_params.json（桌面版与网页版共享）。");
+      } catch (err) {
+        setStatus("保存失败：" + err.message);
+      }
+    };
+
+    async function uploadAndRepairVideo(file) {
+      setStatus(`正在上传并修复视频「${file.name}」，请稍候...`);
+      el("btnPickVideo").disabled = true;
+      try {
+        const qs = new URLSearchParams({
+          filename: file.name,
+          f_ratio: String(state.fRatio),
+          panini_d: String(state.paniniD),
+          zoom: String(state.zoom),
+          auto_crop: state.autoCrop ? "1" : "0",
+        });
+        const res = await fetch(`/api/repair-video?${qs.toString()}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: file,
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const stem = file.name.replace(/\.[^.]+$/, "");
+        el("emptyStage").classList.add("hidden");
+        el("curtainWrap").classList.add("hidden");
+        el("sbsWrap").classList.add("hidden");
+        el("videoStage").classList.remove("hidden");
+        el("videoPlayer").src = url;
+        el("videoDownloadLink").href = url;
+        el("videoDownloadLink").download = `${stem}_fixed.mp4`;
+        el("previewTitle").textContent = `视频修复完成 — ${stem}_fixed.mp4`;
+        el("previewMeta").textContent = `H.264 MP4（已保留原音轨）· ${(blob.size / 1024 / 1024).toFixed(2)} MB`;
+        setStatus(`视频「${file.name}」修复完成，可直接播放预览或点击下载！`);
+      } catch (err) {
+        setStatus("视频修复失败：" + err.message);
+      } finally {
+        el("btnPickVideo").disabled = false;
+      }
+    }
+
+    updateControlLabels();
+    detectBackend();
+  </script>
+</body>
+</html>
