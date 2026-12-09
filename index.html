@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1117" />
   <title>AV TO USB2.0 广角畸变在线修复工具</title>
   <style>
     :root {
@@ -255,6 +256,8 @@
       display: inline-block;
       max-width: 100%;
       line-height: 0;
+      touch-action: none;
+      -webkit-user-select: none;
     }
     .curtain-wrap canvas {
       display: block;
@@ -439,6 +442,7 @@
     }
     input[type="range"] {
       width: 100%;
+      height: 28px;
       accent-color: var(--accent);
       cursor: pointer;
     }
@@ -453,8 +457,8 @@
       font-size: 13px;
     }
     .toggle-row input {
-      width: 17px;
-      height: 17px;
+      width: 18px;
+      height: 18px;
       accent-color: var(--accent);
       cursor: pointer;
     }
@@ -471,7 +475,7 @@
     .download-stack button {
       width: 100%;
       justify-content: center;
-      padding: 10px;
+      padding: 11px;
     }
     .row-2 {
       display: grid;
@@ -486,6 +490,68 @@
       background: #10141d;
       border: 1px solid #202736;
       line-height: 1.45;
+    }
+    /* Mobile Long-Press Save Modal (for iOS Safari / WeChat) */
+    .save-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(5, 7, 12, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .save-modal-box {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 90vh;
+    }
+    .save-modal-box img {
+      width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #000;
+      -webkit-touch-callout: default;
+    }
+    .save-modal-tip {
+      font-size: 13px;
+      color: var(--cyan);
+      text-align: center;
+      margin: 0;
+    }
+    @media (max-width: 640px) {
+      .app {
+        padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+        gap: 12px;
+      }
+      .brand-icon { width: 34px; height: 34px; font-size: 15px; border-radius: 10px; }
+      .brand h1 { font-size: 17px; }
+      .brand p { font-size: 11.5px; }
+      .badges { width: 100%; }
+      .badge { font-size: 11px; padding: 4px 8px; }
+      .dropzone { padding: 14px; }
+      .drop-text h2 { font-size: 14px; }
+      .drop-text p { font-size: 12px; }
+      .drop-actions { width: 100%; }
+      .drop-actions button { flex: 1 1 auto; justify-content: center; min-height: 42px; }
+      .card { padding: 12px; }
+      .stage { min-height: 240px; }
+      .curtain-wrap canvas { max-height: 58vh; }
+      .curtain-knob { width: 40px; height: 40px; font-size: 15px; }
+      .seg { width: 100%; }
+      .seg button { flex: 1; justify-content: center; padding: 7px 6px; }
+      button, .btn { min-height: 40px; }
+      .preset-grid button { min-height: 40px; font-size: 12px; }
     }
     .hidden { display: none !important; }
   </style>
@@ -508,11 +574,11 @@
 
     <div class="dropzone" id="dropzone">
       <div class="drop-text">
-        <h2>点击选择、拖放图片到此处，或直接按 Ctrl+V 粘贴截图</h2>
-        <p id="dropHint">支持 JPG / PNG / WEBP / BMP 批量上传，全部在本地浏览器内处理（无隐私上传风险）</p>
+        <h2>点击选择相册图片、拖放图片，或 Ctrl+V 粘贴截图</h2>
+        <p id="dropHint">支持手机与电脑端 JPG / PNG / WEBP 批量上传，全部在本机浏览器 GPU 实时完成（不上传隐私图片）</p>
       </div>
       <div class="drop-actions">
-        <button class="primary" id="btnPick">上传图片</button>
+        <button class="primary" id="btnPick">选择图片</button>
         <button id="btnPickVideo" class="hidden">上传视频修复</button>
         <button id="btnCapture" class="hidden">从摄像头拍一张</button>
       </div>
@@ -629,17 +695,30 @@
 
         <div class="download-stack">
           <button class="primary" id="btnDownloadOne" disabled>下载当前修复图</button>
+          <button id="btnMobileSave" disabled>手机端长按保存 / 分享到相册</button>
           <button id="btnDownloadAll" disabled>批量下载全部修复图（0 张）</button>
           <div class="row-2">
             <button id="btnReset">恢复默认</button>
-            <button id="btnSaveParams" class="hidden">保存默认参数</button>
             <button id="btnClear">清空列表</button>
           </div>
+          <button id="btnSaveParams" class="hidden">保存为默认参数（同步桌面端）</button>
         </div>
 
         <div class="status-bar" id="statusBar">
           就绪：上传或拖入图片后将自动使用已标定参数（f/w = 0.385，等比例方像素）实时修复。
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Long-Press Save Modal -->
+  <div class="save-modal hidden" id="saveModal">
+    <div class="save-modal-box">
+      <p class="save-modal-tip">手机端 / 微信内请长按下方图片选择「保存到相册」</p>
+      <img id="saveModalImg" alt="修复后的图片" />
+      <div class="row-2">
+        <button class="primary" id="btnNativeShare">系统分享 / 存相册</button>
+        <button id="btnCloseModal">关闭</button>
       </div>
     </div>
   </div>
@@ -992,7 +1071,10 @@
         this.canvas.width = wOut;
         this.canvas.height = hOut;
 
-        if (this.useWebGL) {
+        const maxTex = this.useWebGL ? this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) : 0;
+        const canUseGL = this.useWebGL && texW <= maxTex && texH <= maxTex && wOut <= maxTex && hOut <= maxTex;
+
+        if (canUseGL) {
           const gl = this.gl;
           gl.viewport(0, 0, wOut, hOut);
           gl.useProgram(this.prog);
@@ -1098,6 +1180,7 @@
         el("curtainWrap").classList.add("hidden");
         el("sbsWrap").classList.add("hidden");
         el("btnDownloadOne").disabled = true;
+        el("btnMobileSave").disabled = true;
         el("btnDownloadAll").disabled = true;
         el("btnDownloadAll").textContent = "批量下载全部修复图（0 张）";
         el("previewMeta").textContent = "等待上传图片...";
@@ -1112,6 +1195,7 @@
 
       el("emptyStage").classList.add("hidden");
       el("btnDownloadOne").disabled = false;
+      el("btnMobileSave").disabled = false;
       el("btnDownloadAll").disabled = false;
       el("btnDownloadAll").textContent = `批量下载全部修复图（${state.items.length} 张）`;
 
@@ -1208,26 +1292,64 @@
       });
     }
 
-    function exportItem(item) {
+    let lastModalBlob = null;
+    let lastModalFilename = "repaired.png";
+
+    function renderItemBlob(item) {
       return new Promise((resolve) => {
         const roi = getItemRoi(item);
         const res = renderer.render(item.img, roi, state);
         const mime = el("selFormat").value;
         const ext = mime === "image/jpeg" ? ".jpg" : mime === "image/webp" ? ".webp" : ".png";
         const stem = item.name.replace(/\.[^.]+$/, "");
-        res.canvas.toBlob((blob) => {
-          const a = document.createElement("a");
-          const url = URL.createObjectURL(blob);
-          a.href = url;
-          a.download = `${stem}_fixed${ext}`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 1500);
-          resolve();
-        }, mime, 0.95);
+        const filename = `${stem}_fixed${ext}`;
+        res.canvas.toBlob((blob) => resolve({ blob, filename, mime }), mime, 0.95);
       });
     }
+
+    async function exportItem(item) {
+      const { blob, filename } = await renderItemBlob(item);
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    el("btnMobileSave").onclick = async () => {
+      if (state.activeIdx < 0) return;
+      const { blob, filename } = await renderItemBlob(state.items[state.activeIdx]);
+      lastModalBlob = blob;
+      lastModalFilename = filename;
+      const oldSrc = el("saveModalImg").dataset.objUrl;
+      if (oldSrc) URL.revokeObjectURL(oldSrc);
+      const url = URL.createObjectURL(blob);
+      el("saveModalImg").src = url;
+      el("saveModalImg").dataset.objUrl = url;
+      const canShare = !!(navigator.canShare && navigator.share);
+      el("btnNativeShare").classList.toggle("hidden", !canShare);
+      el("saveModal").classList.remove("hidden");
+    };
+
+    el("btnNativeShare").onclick = async () => {
+      if (!lastModalBlob) return;
+      try {
+        const f = new File([lastModalBlob], lastModalFilename, { type: lastModalBlob.type });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          await navigator.share({ files: [f], title: lastModalFilename });
+          setStatus("已调用系统分享面板。");
+          return;
+        }
+      } catch (err) {
+        if (err && err.name !== "AbortError") setStatus("请直接长按上方图片保存到相册。");
+      }
+    };
+
+    el("btnCloseModal").onclick = () => el("saveModal").classList.add("hidden");
+    el("saveModal").onclick = (e) => { if (e.target === el("saveModal")) el("saveModal").classList.add("hidden"); };
 
     // Curtain pointer dragging
     (function setupCurtainDrag() {
